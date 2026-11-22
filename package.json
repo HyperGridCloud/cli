@@ -1,0 +1,44 @@
+{
+  "name": "@hypergridcloud/cli",
+  "version": "0.4.0",
+  "description": "HyperGrid CLI (hg): manage your HyperGrid servers from the terminal",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "hg": "dist/hg.mjs"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "esbuild src/bin.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/hg.mjs --banner:js=\"#!/usr/bin/env node\"",
+    "dev": "tsx src/bin.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:binary": "node scripts/build-binary.mjs",
+    "release": "node scripts/release.mjs",
+    "keygen": "node scripts/keygen.mjs",
+    "prepublishOnly": "pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "postject": "1.0.0-alpha.6",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HyperGridCloud/cli.git"
+  },
+  "homepage": "https://hypergrid.pl",
+  "publishConfig": {
+    "access": "public"
+  }
+}
