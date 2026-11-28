@@ -1,0 +1,96 @@
+# Release from a `cli-v<version>` tag that matches package.json and src/version.ts.
+#
+# Node SEA binaries cannot be cross-compiled, so every target builds on its own
+# runner. One job then signs latest.json with the HG_RELEASE_KEY secret, creates
+# the GitHub Release with the binaries and publishes get.hypergrid.pl on Pages.
+name: CLI release
+
+on:
+  push:
+    tags: ['cli-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: windows-latest, target: windows-x64 }
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-13, target: darwin-x64 }
+          - { os: macos-latest, target: darwin-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: test "cli-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: node scripts/build-binary.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hg-${{ matrix.target }}
+          path: release/hg-*
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/cli-v')
+    runs-on: ubuntu-24.04
+    environment: cli-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the tag message becomes the release notes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          pattern: hg-*
+          merge-multiple: true
+      - name: Sign latest.json
+        env:
+          HG_RELEASE_KEY: ${{ secrets.HG_RELEASE_KEY }}
+        run: node scripts/release.mjs --notes "$(git tag -l --format='%(contents:subject)' "${GITHUB_REF_NAME}")"
+      # The binaries (36-44 MB each) live on the release, the site only points at them.
+      - name: GitHub Release with the binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" release/assets/* --title "HyperGrid CLI ${GITHUB_REF_NAME#cli-v}" --generate-notes
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: release/site
+
+  # get.hypergrid.pl: install scripts, latest.json, checksums. Settings → Pages →
+  # Source: GitHub Actions, custom domain get.hypergrid.pl.
+  pages:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
