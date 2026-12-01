@@ -136,7 +136,7 @@ describe('tar.gz', () => {
     } catch {
       return; // No `tar` on this machine; the size checks above still ran.
     }
-    expect(listing.split('\n').filter(Boolean).sort()).toEqual(
+    expect(listing.split(/\r?\n/).filter(Boolean).sort()).toEqual(
       ['empty.txt', 'index.js', long].sort(),
     );
   });
