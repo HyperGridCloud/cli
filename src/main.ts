@@ -2,6 +2,8 @@ import { parseArgs } from 'node:util';
 import { CliError, EXIT } from './api.js';
 import { login, logout, whoami } from './commands/account.js';
 import { deploy, deploys, diff, link, rollback, unlink } from './commands/deploy.js';
+import { connectCommand } from './commands/connect.js';
+import { dbCommand } from './commands/database.js';
 import { backupCommand } from './commands/backup.js';
 import { dev } from './commands/dev.js';
 import { filesCommand } from './commands/files.js';
@@ -60,6 +62,23 @@ ${c.bold('Kopie zapasowe')}
   hg backup restore <id>   przywróć (usuwa obecne pliki; najpierw kopia obecnego stanu)
   hg backup rm <id>        usuń kopię
 
+${c.bold('Bazy danych')} ${c.dim('(PostgreSQL serwera)')}
+  hg db ls                 bazy serwera i bazy udostępnione mu przez inne
+  hg db create <nazwa>     nowa baza; bot dostaje DATABASE_URL po restarcie
+  hg db creds [baza]       host, użytkownik, hasło i URL
+  hg db password [baza]    nowe hasło (stare przestaje działać)
+  hg db tables [baza]      tabele, liczba wierszy i rozmiar
+  hg db query "sql"        zapytanie (--db baza; --write pozwala zmieniać dane)
+  hg db shell [baza]       konsola SQL (--write jak wyżej)
+  hg db share <serwer>     udostępnij bazę innemu serwerowi (--db, --label)
+  hg db unshare <serwer>   zabierz mu dostęp
+
+${c.bold('Connect')} ${c.dim('(połączenia między Twoimi serwerami)')}
+  hg connect ls            połączenia z tego serwera i do niego
+  hg connect add <serwer>  ten serwer łączy się z <serwer> (--port N, --label)
+  hg connect rm <nazwa>    usuń połączenie (port zamyka się od razu)
+  hg connect creds         hasło i URL, gdy ten serwer to Redis albo PostgreSQL
+
 ${c.bold('Przenosiny')}
   hg transfer              przenieś bota z innego hostingu (SFTP)
       --host, --port, --user, --password-stdin, --dir, --clean   bez pytań (skrypty)
@@ -103,6 +122,9 @@ export async function run(argv: string[]): Promise<number> {
         user: { type: 'string' },
         'password-stdin': { type: 'boolean', default: false },
         dir: { type: 'string' },
+        db: { type: 'string' },
+        label: { type: 'string' },
+        write: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
         version: { type: 'boolean', short: 'v', default: false },
       },
@@ -119,7 +141,9 @@ export async function run(argv: string[]): Promise<number> {
   }
   const [command, target] = positionals;
   // These take subcommands and paths, not a server name, as positionals.
-  const withSubcommands = ['files', 'backup', 'backups', 'transfer'].includes(command ?? '');
+  const withSubcommands = ['files', 'backup', 'backups', 'transfer', 'db', 'connect'].includes(
+    command ?? '',
+  );
   if (values.help || !command || command === 'help') {
     info(HELP);
     return command || values.help ? EXIT.ok : EXIT.usage;
@@ -146,6 +170,9 @@ export async function run(argv: string[]): Promise<number> {
     user: values.user,
     passwordStdin: values['password-stdin'],
     dir: values.dir,
+    db: values.db,
+    label: values.label,
+    write: values.write,
   };
 
   const notice = await startUpdateNotice(options, command).catch(() => async () => undefined);
@@ -212,6 +239,13 @@ export async function run(argv: string[]): Promise<number> {
       case 'backup':
       case 'backups':
         await backupCommand(positionals.slice(1), options);
+        break;
+      case 'db':
+      case 'database':
+        await dbCommand(positionals.slice(1), options);
+        break;
+      case 'connect':
+        await connectCommand(positionals.slice(1), options);
         break;
       case 'transfer':
         await transfer(options);

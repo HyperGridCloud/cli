@@ -83,6 +83,17 @@ Instalator pobiera jeden plik `hg` (Node.js jest w środku), sprawdza jego sumę
 | `hg backup ls` · `create` · `restore` · `rm` | kopie zapasowe |
 | `hg transfer` | przenosiny bota z innego hostingu przez SFTP |
 
+### Bazy danych i Connect
+
+| Komenda | Opis |
+| --- | --- |
+| `hg db ls` · `create` · `creds` · `password` · `tables` | bazy PostgreSQL serwera |
+| `hg db query "sql"` · `hg db shell` | zapytania (tylko odczyt, chyba że dodasz `--write`) |
+| `hg db share <serwer>` · `unshare` | udostępnienie bazy innemu Twojemu serwerowi |
+| `hg connect ls` · `add <serwer>` · `rm` · `creds` | połączenia między Twoimi serwerami (Redis, PostgreSQL, API innego bota) |
+
+Bazę usuwasz tylko w panelu, bo znikają wtedy wszystkie dane bez kopii.
+
 Serwer wskazujesz nazwą, ID albo początkiem ID (`-s 766e`). Bez tego `hg` używa `hypergrid.json`
 z bieżącego folderu, jedynego serwera na koncie albo pyta.
 
@@ -112,8 +123,8 @@ Kody wyjścia: `0` sukces, `1` błąd, `2` złe użycie, `3` brak logowania, `4`
 - `hg` nie widzi hasła ani kodu MFA. Logowanie zatwierdzasz w panelu.
 - Token leży w `~/.hypergrid/credentials.json` (uprawnienia `600` na Linux i macOS) i nigdy nie jest
   wypisywany w całości.
-- Token z CLI ma ograniczony zakres: płatności, ustawienia konta oraz usuwanie i udostępnianie serwerów
-  wymagają panelu.
+- Token z CLI ma ograniczony zakres: płatności, ustawienia konta, usuwanie i udostępnianie serwerów
+  oraz usuwanie baz danych wymagają panelu. Tokeny CI (z panelu) nie mają dostępu do baz ani Connect.
 - Aktualizacje są podpisane kluczem Ed25519. `hg update` odrzuca plik bez prawidłowego podpisu
   i sumy SHA-256.
 

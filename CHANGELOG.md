@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- `hg db`: bazy danych serwera (lista, tworzenie, dane logowania, nowe hasło, tabele), zapytania
+  `hg db query` i konsola `hg db shell` (tylko odczyt, zmiany po `--write`), udostępnianie bazy
+  innemu serwerowi (`share`, `unshare`). Usuwanie bazy zostaje w panelu.
+- `hg connect`: połączenia między Twoimi serwerami (`ls`, `add`, `rm`) i hasło serwera Redis
+  albo PostgreSQL (`creds`).
+- Wymaga API z dostępem tokenów CLI do baz i Connect.
+
 ## 0.4.0
 
 Pierwsze publiczne wydanie.

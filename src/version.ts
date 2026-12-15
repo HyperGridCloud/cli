@@ -1,4 +1,4 @@
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 /** `a < b` for plain `x.y.z` versions. */
 export function olderThan(a: string, b: string): boolean {

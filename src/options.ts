@@ -25,4 +25,10 @@ export interface Options {
   user?: string;
   passwordStdin?: boolean;
   dir?: string;
+  /** `hg db`: which database (name or id). */
+  db?: string;
+  /** `hg db share`, `hg connect add`: the name the other server sees. */
+  label?: string;
+  /** `hg db query/shell --write`: allow changing data. */
+  write: boolean;
 }

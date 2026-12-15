@@ -42,6 +42,12 @@ export function table(head: string[], rows: string[][]) {
   for (const row of rows) info(line(row));
 }
 
+/** Label and value pairs, labels padded to one width (credentials). */
+export function fields(rows: [string, string][]) {
+  const width = Math.max(...rows.map(([label]) => label.length));
+  for (const [label, value] of rows) info(`${c.dim(label.padEnd(width))}  ${value}`);
+}
+
 export function bytes(value: number) {
   if (value < 1024) return `${value} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
